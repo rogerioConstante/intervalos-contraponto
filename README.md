@@ -4,7 +4,7 @@ Plugin para o **MuseScore Studio 4** que analisa exercícios de contraponto e
 escreve na partitura os **intervalos harmônicos entre as vozes**, abaixo de
 cada pauta. Funciona com 2 ou mais vozes.
 
-**Versão atual:** 0.23 · [Histórico de versões](CHANGELOG.md) · Licença [GPL-3.0](LICENSE)
+**Versão atual:** 0.24 · [Histórico de versões](CHANGELOG.md) · Licença [GPL-3.0](LICENSE)
 
 ![Exemplo de intervalos escritos pelo plugin em um contraponto a 4 vozes](docs/exemplo.png)
 

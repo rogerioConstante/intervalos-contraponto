@@ -3,7 +3,7 @@
 Todas as versões estão disponíveis como *tags* no GitHub (aba **Tags**).
 Tags com sufixo `-ms2` / `-ms3` são das linhas para MuseScore 2 e 3.
 
-## Após a v0.23 (ainda sem tag)
+## v0.24 — 2026-12-08
 
 - **Intervalos de qualquer grafia:** a classificação passa a ser calculada (e não
   mais tirada de uma tabela que ia só até os aumentados/diminutos simples);

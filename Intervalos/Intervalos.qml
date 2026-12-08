@@ -1,5 +1,5 @@
 //=========================================================================================\\
-//  Contraponto Intervalos v0.23                                                           \\
+//  Contraponto Intervalos v0.24                                                           \\
 //                                                                                         \\
 //  Copyright (C)2024 Rogério Tavares Constante                                            \\
 //                                                                                         \\
@@ -23,7 +23,7 @@ import MuseScore 3.0
 MuseScore {
       menuPath: "Plugins.Contraponto.Intervalos"
       description: "Contraponto Intervalos.\nPlugin para analisar e escrever os intervalos em exercícios de contraponto."
-      version: "0.23"
+      version: "0.24"
 
       //4.4 title: "Intervalos"
       //4.4 thumbnailName: "Intervalos.png"
