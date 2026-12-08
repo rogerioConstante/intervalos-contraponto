@@ -3,6 +3,23 @@
 Todas as versões estão disponíveis como *tags* no GitHub (aba **Tags**).
 Tags com sufixo `-ms2` / `-ms3` são das linhas para MuseScore 2 e 3.
 
+## Após a v0.23 (ainda sem tag)
+
+- **Intervalos de qualquer grafia:** a classificação passa a ser calculada (e não
+  mais tirada de uma tabela que ia só até os aumentados/diminutos simples);
+  intervalos duplamente aumentados ou diminutos (ex.: 4ª duplamente aumentada
+  Mi♭–Lá♯) aparecem como "4aa", "5dd" etc. Antes eles interrompiam o plugin e os
+  intervalos seguintes da seleção não eram escritos.
+- **Instrumentos transpositores:** a grafia usada é a de concerto (`tpc1`),
+  coerente com a altura real; os intervalos não mudam com o "Tom de concerto"
+  ligado ou desligado.
+- **Notas ligadas:** uma voz que continua soando por ligadura não é mais
+  perdida nas posições seguintes (ex.: quiáltera contra nota ligada ficava sem
+  intervalos).
+- 8ª aumentada/diminuta escrita como "8a"/"8d" (antes saía "8'a").
+- A escrita na partitura é sempre concluída: um intervalo não classificável fica
+  em branco e um erro é informado em mensagem, sem deixar o comando aberto.
+
 ## v0.23 — 2026-08-17
 
 - Compatível com o MuseScore 4.4+ (QtQuick.Controls 2.15 / Qt.labs.platform).

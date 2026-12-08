@@ -52,40 +52,29 @@ MessageDialog {
 // ---- variáveis globais ----
       property var vozes: [];
       property bool finaliza: false;
+      property int naoClassificados: 0;
 
 // ----------- funções ---------
-function tpc2Int(st) { // converte intervalo tpc para intervalos
-  switch(st){
-   case -7: return "Ud"
-   case 0: return "UJ";
-   case 7: return "Ua";
-   case -12: return "2d";
-   case -5: return "2m";
-   case 2: return "2M";
-   case 9: return "2a";
-   case -10: return "3d";
-   case -3: return "3m";
-   case 4: return "3M";
-   case 11: return "3a";
-   case -8: return "4d";
-   case -1: return "4J";
-   case 6: return "4a";
-   case -6: return "5d";
-   case 1: return "5J";
-   case 8: return "5a";
-   case -11: return "6d";
-   case -4: return "6m";
-   case 3: return "6M";
-   case 10: return "6a";
-   case -9: return "7d";
-   case -2: return "7m";
-   case 5: return "7M";
-   case 12: return "7a";
+function tpc2Int(st) { // converte a diferença de tpc (ciclo de quintas) no intervalo simples: "3m", "5J", "4a", "4aa", "Ud"...
+  if (typeof st !== "number" || isNaN(st)) { return undefined; };
+  var grau = ((st * 4) % 7 + 7) % 7;          // 0 = uníssono, 1 = 2ª, ..., 6 = 7ª
+  var base = [0, 2, 4, -1, 1, 3, 5][grau];    // diferença de tpc do intervalo justo/maior
+  var k = (st - base) / 7;                    // quantas alterações cromáticas em relação ao justo/maior
+  var justo = (grau == 0 || grau == 3 || grau == 4);
+  var q = "";
+  if (justo) {
+    if (k == 0) { q = "J"; } else if (k > 0) { for (var a = 0; a < k; a++) q += "a"; } else { for (var d = 0; d < -k; d++) q += "d"; };
+  } else {
+    if (k == 0) { q = "M"; } else if (k == -1) { q = "m"; }
+    else if (k > 0) { for (var a = 0; a < k; a++) q += "a"; } else { for (var d = 0; d < -k-1; d++) q += "d"; };
   };
+  return (grau == 0 ? "U" : String(grau + 1)) + q;
 }
 
 function mostraIntervalos() {
+ naoClassificados = 0;
  curScore.startCmd();
+ try {
  var cursor = curScore.newCursor();
  var voz, vozA, intAnterior;
 
@@ -104,13 +93,15 @@ function mostraIntervalos() {
     	var int2 = vozes[x].nota[voz1]-vozes[x].nota[voz2];  // intervalo em semitons
       if (int2 < 0) { var int1 = tpc2Int(vozes[x].tonal[voz2]-vozes[x].tonal[voz1]); int2 = int2 * -1; }
              else { var int1 = tpc2Int(vozes[x].tonal[voz1]-vozes[x].tonal[voz2]); };// intervalo simples: classificação
-
-    var intA = int1.slice(0,1); var intB = int1.slice(-1); // calcula intervalos compostos e indica qtd oitavas através de '. 12ªJ = 5'J; 17ªM = 3''M.
+    if (int1 === undefined) {
+      naoClassificados++;
+      console.log("Intervalos: intervalo não classificado na posição " + vozes[x].posição[voz] + " (vozes " + (voz1+1) + " e " + (voz2+1) + ")");
+      int1 = "erro";
+    } else {
+    var intA = int1.slice(0,1); var intB = int1.slice(1); // número e qualidade (a qualidade pode ter mais de uma letra: "aa", "dd") // calcula intervalos compostos e indica qtd oitavas através de '. 12ªJ = 5'J; 17ªM = 3''M.
 	  if (intA == "U") {
 	    if (int2 > 2) {
-        var oitavas = Math.floor(int2/12);
-        var resto = int2%12;
-        if (resto == 0) { oitavas--; };
+        var oitavas = Math.round(int2/12) - 1; // 11 = 8d, 12 = 8, 13 = 8a, 24 = 8', 25 = 8'a
          int1 = "8";
         for (var oit=0;oit<oitavas;oit++) {
          int1 = int1 + "'";
@@ -126,6 +117,7 @@ function mostraIntervalos() {
       };
     } else { int1 = intA;};
     int1 = int1 + intB;
+    };
     // -------------------------------- fim do calculo intervalos compostos
    };
 
@@ -163,7 +155,14 @@ function mostraIntervalos() {
     };
    };
   };
- curScore.endCmd();
+ } catch (e) {
+   console.log("Intervalos: erro ao escrever os intervalos: " + e);
+   msgErros.text = "Erro ao escrever os intervalos:\n" + e + "\nOs intervalos já escritos foram mantidos.";
+   msgErros.open();
+ } finally {
+   curScore.endCmd();
+ };
+ if (naoClassificados > 0) { console.log("Intervalos: " + naoClassificados + " intervalo(s) não classificado(s) ficaram em branco."); };
 }
 
 function carregarNotas() {
@@ -226,6 +225,7 @@ function carregarNotas() {
             var segmento = cursor.segment;
 
             var pausa = false;
+            var anterior = null; // último registro lido (mesmo quando não gera posição nova: ex. nota ligada), base para notas que se prolongam
 
            while (segmento && (processaTudo || segmento.tick < posFinal)) {
 
@@ -253,9 +253,9 @@ function carregarNotas() {
                        carregou = true;
                        continue;
             	  	    } else {
-                        vozes[seg].nota[voz] = vozes[seg-1].nota[voz];
-                        vozes[seg].tonal[voz] = vozes[seg-1].tonal[voz];
-                        vozes[seg].trilha[voz] = vozes[seg-1].trilha[voz];
+                        vozes[seg].nota[voz] = anterior.nota[voz];
+                        vozes[seg].tonal[voz] = anterior.tonal[voz];
+                        vozes[seg].trilha[voz] = anterior.trilha[voz];
                         vozes[seg].posição[voz] = segmento.tick;
                         vozes[seg].duração[voz] = segmento.elementAt(trilha).duration.ticks;
                         vozes[seg].objeto[voz] = segmento.elementAt(trilha).rest;
@@ -269,7 +269,7 @@ function carregarNotas() {
                      var notas = segmento.elementAt(trilha).notes;
                      for (var j=notas.length-1; j>=0;j--) {
                        vozes[seg].nota[voz] = notas[j].pitch;
-                       vozes[seg].tonal[voz] = notas[j].tpc
+                       vozes[seg].tonal[voz] = notas[j].tpc1; // grafia de concerto (coerente com 'pitch', independe do modo Tom de concerto)
                        vozes[seg].trilha[voz] = trilha;
                        vozes[seg].posição[voz] = segmento.tick;
                        vozes[seg].duração[voz] = duração;
@@ -283,18 +283,18 @@ function carregarNotas() {
                    };
                  } else {
 
-                   if (vozes[seg-1]) {
+                   if (anterior) {
 
-					     for (var y=0; y<vozes[seg-1].nota.length;y++) {
-						    if (trilha == vozes[seg-1].trilha[y]) {
-						    	if ((vozes[seg-1].duração[y] + vozes[seg-1].posição[y]) > segmento.tick) { var prolonga = true; } else { var prolonga = false; };
+					     for (var y=0; y<anterior.nota.length;y++) {
+						    if (trilha == anterior.trilha[y]) {
+						    	if ((anterior.duração[y] + anterior.posição[y]) > segmento.tick) { var prolonga = true; } else { var prolonga = false; };
 						    if (prolonga)  {
-						        vozes[seg].nota[voz] = vozes[seg-1].nota[y];
-	                  vozes[seg].tonal[voz] = vozes[seg-1].tonal[y];
-	                  vozes[seg].trilha[voz] = vozes[seg-1].trilha[y];
+						        vozes[seg].nota[voz] = anterior.nota[y];
+	                  vozes[seg].tonal[voz] = anterior.tonal[y];
+	                  vozes[seg].trilha[voz] = anterior.trilha[y];
 	                  vozes[seg].posição[voz] = segmento.tick;
-	                  vozes[seg].duração[voz] = vozes[seg-1].duração[y] - (segmento.tick - vozes[seg-1].posição[y]);
-	                  vozes[seg].objeto[voz] = vozes[seg-1].objeto[y];
+	                  vozes[seg].duração[voz] = anterior.duração[y] - (segmento.tick - anterior.posição[y]);
+	                  vozes[seg].objeto[voz] = anterior.objeto[y];
 								    vozes[seg].ligadura[voz] = true;
 
 						        voz++;
@@ -308,6 +308,7 @@ function carregarNotas() {
               };
 
               if (carregou) {
+                 anterior = vozes[seg];
                  var menorDura = 0;
                  for (var i=1;i<vozes[seg].nota.length;i++) {
                  	 if (vozes[seg].duração[i] < vozes[seg].duração[menorDura]) { menorDura =  i};
